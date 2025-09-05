@@ -1,8 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Output configuration for Vercel
-  output: 'standalone',
-  
   // Optimize images
   images: {
     formats: ['image/webp', 'image/avif'],
@@ -53,20 +50,6 @@ const nextConfig = {
   swcMinify: true,
   compress: true,
   
-  // Static file serving
-  async rewrites() {
-    return [
-      {
-        source: '/models/:path*',
-        destination: '/models/:path*',
-      },
-      {
-        source: '/images/:path*',
-        destination: '/images/:path*',
-      },
-    ];
-  },
-  
   // Headers for static assets
   async headers() {
     return [
@@ -97,6 +80,7 @@ const nextConfig = {
         ],
       },
     ];
+  },
 };
 
 export default nextConfig;

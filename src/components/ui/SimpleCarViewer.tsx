@@ -35,28 +35,38 @@ function ErrorFallback({ error }: { error?: string }) {
 // Car Model Component with cleanup and error handling
 function CarModel({ modelPath, color, metallic }: { modelPath: string; color: string; metallic: boolean }) {
   const [loadError, setLoadError] = useState<string | null>(null);
+  const modelRef = useRef<THREE.Group>(null);
   
+  // Always call useGLTF hook - don't call conditionally
   let gltf;
   try {
     gltf = useGLTF(modelPath) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
   } catch (error) {
     console.error('Error loading GLTF model:', error);
-    setLoadError('Error al cargar el modelo 3D');
+    // Don't call setState in try/catch during render - use useEffect instead
   }
   
-  if (loadError || !gltf?.scene) {
+  // Handle error case in useEffect
+  useEffect(() => {
+    if (!gltf?.scene) {
+      setLoadError('Modelo no disponible');
+    } else {
+      setLoadError(null);
+    }
+  }, [gltf]);
+  
+  if (loadError) {
     return (
       <Html center>
         <div className="text-white text-center p-4 bg-red-900/50 rounded">
           <div className="text-2xl mb-2">⚠️</div>
-          <div className="text-sm">{loadError || 'Modelo no disponible'}</div>
+          <div className="text-sm">{loadError}</div>
         </div>
       </Html>
     );
   }
   
-  const { scene } = gltf;
-  const modelRef = useRef<THREE.Group>(null);
+  const { scene } = gltf || {};
 
   useEffect(() => {
     if (scene) {

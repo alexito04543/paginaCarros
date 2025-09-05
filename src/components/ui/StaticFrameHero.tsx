@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { getFrameUrl } from '@/config/assets';
 
 interface StaticFrameHeroProps {
   className?: string;
@@ -74,8 +75,7 @@ export function StaticFrameHero({ className = '' }: StaticFrameHeroProps) {
     };
   }, [animateFrames]);
 
-  const frameNumber = currentFrame.toString().padStart(6, '0');
-  const imagePath = `/images/carro3/carro3_${frameNumber}.jpg`;
+  const imagePath = getFrameUrl(currentFrame);
 
   return (
     <div className={`relative h-[120vh] lg:h-[150vh] xl:h-[180vh] overflow-hidden ${className}`}>

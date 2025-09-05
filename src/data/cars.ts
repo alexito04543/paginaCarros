@@ -1,4 +1,5 @@
 import { Car } from '@/types/car';
+import { getModelUrl } from '@/config/assets';
 
 export const sportsCarData: Car[] = [
   {
@@ -21,7 +22,7 @@ export const sportsCarData: Car[] = [
       transmission: '7-Speed Dual Clutch'
     },
     images: ['/cars/ferrari-488/main.jpg'],
-    modelPath: '/models/2016_ferrari_488_gtb.glb',
+    modelPath: getModelUrl('ferrari'),
     carType: 'supercar' as const
   },
   {
@@ -44,7 +45,7 @@ export const sportsCarData: Car[] = [
       transmission: '7-Speed Dual Clutch'
     },
     images: ['/cars/lamborghini-huracan/main.jpg'],
-    modelPath: '/models/lamborghini_huracan_evo.glb',
+    modelPath: getModelUrl('lamborghini'),
     carType: 'supercar' as const
   },
   {
@@ -67,7 +68,7 @@ export const sportsCarData: Car[] = [
       transmission: '7-Speed Seamless Shift'
     },
     images: ['/cars/mclaren-720s/main.jpg'],
-    modelPath: '/models/mclaren_720s.glb',
+    modelPath: getModelUrl('mclaren'),
     carType: 'supercar' as const
   }
 ];

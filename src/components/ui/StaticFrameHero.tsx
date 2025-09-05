@@ -12,43 +12,65 @@ export function StaticFrameHero({ className = '' }: StaticFrameHeroProps) {
   const [isAnimating, setIsAnimating] = useState(false);
   const totalFrames = 67; // Total number of frames available
 
-  // Frame animation with scroll effect
+  // Frame animation with better performance
   const animateFrames = useCallback(() => {
     if (isAnimating) return;
     
     setIsAnimating(true);
     let frame = 1;
+    let animationId: number;
+    let lastTime = 0;
+    const frameDelay = 80; // Reduced frequency for better performance
     
-    const interval = setInterval(() => {
-      frame += 1;
-      setCurrentFrame(frame);
-      
-      if (frame >= totalFrames) {
-        clearInterval(interval);
-        // Reset after a pause
-        setTimeout(() => {
-          setCurrentFrame(1);
-          setIsAnimating(false);
-        }, 2000);
+    const animate = (currentTime: number) => {
+      if (currentTime - lastTime >= frameDelay) {
+        frame += 1;
+        setCurrentFrame(frame);
+        lastTime = currentTime;
+        
+        if (frame >= totalFrames) {
+          // Reset after a pause
+          setTimeout(() => {
+            setCurrentFrame(1);
+            setIsAnimating(false);
+          }, 2000);
+          return;
+        }
       }
-    }, 60); // 60ms per frame for smooth animation
+      
+      if (frame < totalFrames) {
+        animationId = requestAnimationFrame(animate);
+      }
+    };
     
+    animationId = requestAnimationFrame(animate);
+    
+    // Return cleanup function
+    return () => {
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+      }
+    };
   }, [isAnimating, totalFrames]);
 
   // Start animation on mount and repeat
   useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    
     const timer = setTimeout(() => {
-      animateFrames();
+      cleanup = animateFrames();
     }, 1000);
 
-    // Repeat animation every 15 seconds
+    // Repeat animation every 20 seconds (increased for better performance)
     const repeatTimer = setInterval(() => {
-      animateFrames();
-    }, 15000);
+      if (cleanup) cleanup();
+      cleanup = animateFrames();
+    }, 20000);
 
     return () => {
       clearTimeout(timer);
       clearInterval(repeatTimer);
+      if (cleanup) cleanup();
     };
   }, [animateFrames]);
 
@@ -58,16 +80,13 @@ export function StaticFrameHero({ className = '' }: StaticFrameHeroProps) {
   return (
     <div className={`relative h-[120vh] lg:h-[150vh] xl:h-[180vh] overflow-hidden ${className}`}>
       {/* Animated Background with Frame Sequence */}
-      <motion.div 
-        className="absolute inset-0 w-full h-full bg-cover bg-center transition-all duration-75"
+      <div 
+        className="absolute inset-0 w-full h-full bg-cover bg-center"
         style={{ 
           backgroundImage: `url(${imagePath})`,
-          filter: 'brightness(0.8) contrast(1.3) saturate(1.1)'
+          filter: 'brightness(0.8) contrast(1.3) saturate(1.1)',
+          willChange: isAnimating ? 'background-image' : 'auto'
         }}
-        key={currentFrame}
-        initial={{ opacity: 0.8 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.1 }}
       />
       
       {/* Content Overlay */}

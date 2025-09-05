@@ -75,4 +75,29 @@ body {
 html {
   scrollbar-width: thin;
   scrollbar-color: #ef4444 #1f2937;
+  scroll-behavior: smooth;
+}
+
+/* Performance optimizations */
+* {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* Smooth scrolling and better performance */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeSpeed;
+}
+
+/* Optimize image loading */
+img {
+  content-visibility: auto;
+}
+
+/* GPU acceleration for animations */
+.animate-gpu {
+  transform: translateZ(0);
+  will-change: transform;
 }

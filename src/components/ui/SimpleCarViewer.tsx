@@ -32,9 +32,30 @@ function ErrorFallback({ error }: { error?: string }) {
   );
 }
 
-// Car Model Component with cleanup
+// Car Model Component with cleanup and error handling
 function CarModel({ modelPath, color, metallic }: { modelPath: string; color: string; metallic: boolean }) {
-  const { scene } = useGLTF(modelPath) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [loadError, setLoadError] = useState<string | null>(null);
+  
+  let gltf;
+  try {
+    gltf = useGLTF(modelPath) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  } catch (error) {
+    console.error('Error loading GLTF model:', error);
+    setLoadError('Error al cargar el modelo 3D');
+  }
+  
+  if (loadError || !gltf?.scene) {
+    return (
+      <Html center>
+        <div className="text-white text-center p-4 bg-red-900/50 rounded">
+          <div className="text-2xl mb-2">⚠️</div>
+          <div className="text-sm">{loadError || 'Modelo no disponible'}</div>
+        </div>
+      </Html>
+    );
+  }
+  
+  const { scene } = gltf;
   const modelRef = useRef<THREE.Group>(null);
 
   useEffect(() => {
@@ -102,19 +123,33 @@ interface SimpleCarViewerProps {
 export function SimpleCarViewer({ modelPath, selectedColor, className = '' }: SimpleCarViewerProps) {
   const [mounted, setMounted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modelStatus, setModelStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Check if component is mounted on client
   useEffect(() => {
     setMounted(true);
     
-    // Preload the model
-    try {
-      preloadModel(modelPath);
-    } catch (err) {
-      console.error('Error preloading model:', err);
-      setError('Error al precargar el modelo');
-    }
+    // Validate model path exists
+    const validateAndPreload = async () => {
+      try {
+        // Check if model file exists
+        const response = await fetch(modelPath, { method: 'HEAD' });
+        if (!response.ok) {
+          throw new Error(`Model not found: ${response.status}`);
+        }
+        
+        // Preload the model
+        preloadModel(modelPath);
+        setModelStatus('loaded');
+      } catch (err) {
+        console.error('Error validating/preloading model:', err);
+        setError(`Modelo no disponible: ${modelPath}`);
+        setModelStatus('error');
+      }
+    };
+    
+    validateAndPreload();
 
     // Cleanup WebGL context on unmount  
     const currentRef = canvasRef.current;
@@ -140,9 +175,21 @@ export function SimpleCarViewer({ modelPath, selectedColor, className = '' }: Si
     );
   }
 
-  // Show error state
-  if (error) {
-    return <ErrorFallback error={error} />;
+  // Show error state or fallback
+  if (error || modelStatus === 'error') {
+    return <ErrorFallback error={error || 'Modelo no disponible en este momento'} />;
+  }
+  
+  // Show loading state
+  if (modelStatus === 'loading') {
+    return (
+      <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-900 to-black ${className}`}>
+        <div className="text-center">
+          <div className="text-4xl mb-4 animate-bounce">🏎️</div>
+          <div className="text-white text-sm">Validando modelo...</div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -152,11 +199,12 @@ export function SimpleCarViewer({ modelPath, selectedColor, className = '' }: Si
         shadows
         camera={{ position: [5, 2, 5], fov: 45 }}
         gl={{
-          antialias: true,
+          antialias: typeof window !== 'undefined' ? window.devicePixelRatio <= 1 : true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          powerPreference: "high-performance",
+          powerPreference: "default",
           alpha: false,
-          preserveDrawingBuffer: false
+          preserveDrawingBuffer: false,
+          failIfMajorPerformanceCaveat: false
         }}
         onCreated={(state) => {
           // Optimize renderer settings

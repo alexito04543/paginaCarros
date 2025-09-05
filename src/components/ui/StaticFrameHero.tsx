@@ -1,6 +1,6 @@
 'use client';
 
-// import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 
 interface StaticFrameHeroProps {
@@ -8,17 +8,66 @@ interface StaticFrameHeroProps {
 }
 
 export function StaticFrameHero({ className = '' }: StaticFrameHeroProps) {
-  // Simplified version to prevent React loops
+  const [currentFrame, setCurrentFrame] = useState(1);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const totalFrames = 67; // Total number of frames available
+
+  // Frame animation with scroll effect
+  const animateFrames = useCallback(() => {
+    if (isAnimating) return;
+    
+    setIsAnimating(true);
+    let frame = 1;
+    
+    const interval = setInterval(() => {
+      frame += 1;
+      setCurrentFrame(frame);
+      
+      if (frame >= totalFrames) {
+        clearInterval(interval);
+        // Reset after a pause
+        setTimeout(() => {
+          setCurrentFrame(1);
+          setIsAnimating(false);
+        }, 2000);
+      }
+    }, 60); // 60ms per frame for smooth animation
+    
+  }, [isAnimating, totalFrames]);
+
+  // Start animation on mount and repeat
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      animateFrames();
+    }, 1000);
+
+    // Repeat animation every 15 seconds
+    const repeatTimer = setInterval(() => {
+      animateFrames();
+    }, 15000);
+
+    return () => {
+      clearTimeout(timer);
+      clearInterval(repeatTimer);
+    };
+  }, [animateFrames]);
+
+  const frameNumber = currentFrame.toString().padStart(6, '0');
+  const imagePath = `/images/carro3/carro3_${frameNumber}.jpg`;
 
   return (
     <div className={`relative h-[120vh] lg:h-[150vh] xl:h-[180vh] overflow-hidden ${className}`}>
-      {/* Static Background - No animation to prevent React loops */}
-      <div 
-        className="absolute inset-0 w-full h-full bg-cover bg-center"
+      {/* Animated Background with Frame Sequence */}
+      <motion.div 
+        className="absolute inset-0 w-full h-full bg-cover bg-center transition-all duration-75"
         style={{ 
-          backgroundImage: `url(/images/carro3/carro3_000001.jpg)`,
+          backgroundImage: `url(${imagePath})`,
           filter: 'brightness(0.8) contrast(1.3) saturate(1.1)'
         }}
+        key={currentFrame}
+        initial={{ opacity: 0.8 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.1 }}
       />
       
       {/* Content Overlay */}

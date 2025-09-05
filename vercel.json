@@ -9,7 +9,7 @@
   },
   "headers": [
     {
-      "source": "/models/(.*\\.(glb|gltf))",
+      "source": "/models/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

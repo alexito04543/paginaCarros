@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+// import { useState } from 'react';
 import { motion } from 'framer-motion';
 
 interface StaticFrameHeroProps {
@@ -9,7 +9,6 @@ interface StaticFrameHeroProps {
 
 export function StaticFrameHero({ className = '' }: StaticFrameHeroProps) {
   // Simplified version to prevent React loops
-  const [isLoaded, setIsLoaded] = useState(true);
 
   return (
     <div className={`relative h-[120vh] lg:h-[150vh] xl:h-[180vh] overflow-hidden ${className}`}>

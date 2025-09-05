@@ -9,10 +9,31 @@ const nextConfig = {
   
   // Enable experimental features for better performance
   experimental: {
-    optimizePackageImports: ['framer-motion'],
+    optimizePackageImports: ['framer-motion', '@react-three/fiber', '@react-three/drei'],
   },
   
-  // Removed Three.js webpack config to eliminate errors
+  // Three.js webpack configuration
+  webpack: (config, { isServer }) => {
+    // Handle Three.js imports properly
+    if (!isServer) {
+      config.externals = [...(config.externals || [])];
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        'three': 'three',
+      };
+    }
+    
+    // Handle GLSL and shader files
+    config.module.rules.push({
+      test: /\.(glsl|vs|fs|vert|frag)$/,
+      type: 'asset/source',
+    });
+    
+    return config;
+  },
+  
+  // Transpile Three.js packages
+  transpilePackages: ['three', '@react-three/fiber', '@react-three/drei'],
   
   // Performance optimizations
   swcMinify: true,

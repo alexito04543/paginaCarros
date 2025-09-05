@@ -1,29 +1,44 @@
 'use client';
 
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo, useEffect, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import { CarCard } from '@/components/ui/CarCard';
 import { ColorPicker } from '@/components/ui/ColorPicker';
 import { CarCardSkeleton, ViewerSkeleton } from '@/components/ui/LoadingSkeleton';
 import { StaticFrameHero } from '@/components/ui/StaticFrameHero';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { sportsCarData } from '@/data/cars';
 import { Car, CarColor } from '@/types/car';
 
-const SimpleCarViewer = dynamic(() => import('@/components/ui/SimpleCarViewer').then(mod => ({ default: mod.SimpleCarViewer })), {
-  ssr: false,
-  loading: () => <ViewerSkeleton />
-});
-
+// Dynamic import with proper error handling
+const SimpleCarViewer = dynamic(
+  () => import('@/components/ui/SimpleCarViewer').then(mod => ({ 
+    default: mod.SimpleCarViewer 
+  })),
+  {
+    ssr: false,
+    loading: () => <ViewerSkeleton />
+  }
+);
 
 export default function Home() {
-  const [selectedCar, setSelectedCar] = useState<Car>(sportsCarData[0]);
-  const [selectedColor, setSelectedColor] = useState<CarColor>(sportsCarData[0].colors[0]);
+  // Initialize with null to avoid hydration mismatch
+  const [selectedCar, setSelectedCar] = useState<Car | null>(null);
+  const [selectedColor, setSelectedColor] = useState<CarColor | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [modelStatus, setModelStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [modelSize, setModelSize] = useState(0);
+  const [mounted, setMounted] = useState(false);
 
-  // Removed fake Sketchfab optimization hook for better performance
+  // Initialize state after mount to avoid hydration issues
+  useEffect(() => {
+    setMounted(true);
+    if (!selectedCar && sportsCarData.length > 0) {
+      setSelectedCar(sportsCarData[0]);
+      setSelectedColor(sportsCarData[0].colors[0]);
+    }
+  }, [selectedCar]);
 
   const handleCarSelect = useCallback(async (car: Car) => {
     setIsLoading(true);
@@ -39,6 +54,7 @@ export default function Home() {
         setModelSize(size);
         setModelStatus('success');
       } else {
+        console.warn(`Model not found: ${car.modelPath}`);
         setModelStatus('error');
       }
     } catch (error) {
@@ -46,16 +62,9 @@ export default function Home() {
       setModelStatus('error');
     }
     
-    // Removed fake preloading call
-    
     // Reduced delay for faster feel
     setTimeout(() => setIsLoading(false), 150);
   }, []);
-
-  // Validate initial model on load
-  useEffect(() => {
-    handleCarSelect(selectedCar);
-  }, [handleCarSelect, selectedCar]); // Include dependencies
 
   const handleColorChange = useCallback((color: CarColor) => {
     setSelectedColor(color);
@@ -67,10 +76,24 @@ export default function Home() {
         key={car.id}
         car={car}
         onSelect={handleCarSelect}
-        isSelected={selectedCar.id === car.id}
+        isSelected={selectedCar?.id === car.id}
       />
-    )), [selectedCar.id, handleCarSelect]
+    )), [selectedCar?.id, handleCarSelect]
   );
+
+  // Don't render dynamic content until mounted
+  if (!mounted || !selectedCar || !selectedColor) {
+    return (
+      <div className="min-h-screen bg-black text-white">
+        <StaticFrameHero />
+        <div className="container mx-auto px-4 py-8 pt-8">
+          <div className="flex items-center justify-center h-96">
+            <div className="text-4xl animate-pulse">🏎️</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -134,11 +157,16 @@ export default function Home() {
                     </motion.div>
                   </div>
                 )}
-                <SimpleCarViewer
-                  modelPath={selectedCar.modelPath}
-                  selectedColor={selectedColor}
-                  className="w-full h-full"
-                />
+                
+                <ErrorBoundary>
+                  <Suspense fallback={<ViewerSkeleton />}>
+                    <SimpleCarViewer
+                      modelPath={selectedCar.modelPath}
+                      selectedColor={selectedColor}
+                      className="w-full h-full"
+                    />
+                  </Suspense>
+                </ErrorBoundary>
               </div>
               
               <ColorPicker
@@ -152,23 +180,25 @@ export default function Home() {
                 <div className="flex justify-between">
                   <span>Estado:</span>
                   <span className={modelStatus === 'success' ? 'text-green-400' : modelStatus === 'error' ? 'text-red-400' : 'text-yellow-400'}>
-                    {modelStatus === 'success' ? '✅ LISTO' : modelStatus === 'error' ? '❌ ERROR' : '⏳ CARGANDO'}
+                    {modelStatus === 'success' ? '✅ Listo' : modelStatus === 'error' ? '⚠️ Fallback' : '⏳ Cargando'}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Tamaño:</span>
-                  <span className="text-blue-400">{(modelSize / (1024 * 1024)).toFixed(1)} MB</span>
-                </div>
+                {modelSize > 0 && (
+                  <div className="flex justify-between">
+                    <span>Tamaño:</span>
+                    <span className="text-blue-400">{(modelSize / (1024 * 1024)).toFixed(1)} MB</span>
+                  </div>
+                )}
               </div>
               
-              {/* Optimization Features Active */}
-              <div className="mt-3 bg-blue-900/30 rounded-lg p-3 border border-blue-500/20">
-                <div className="text-xs font-semibold text-blue-300 mb-2">🚀 Optimizaciones Sketchfab Activas:</div>
-                <div className="grid grid-cols-2 gap-1 text-xs text-blue-200">
-                  <div>✅ Progressive Loading</div>
-                  <div>✅ DRACO Compression</div>
-                  <div>✅ Smart Caching</div>
-                  <div>✅ Adaptive Preload</div>
+              {/* Performance optimizations info */}
+              <div className="mt-3 bg-green-900/20 rounded-lg p-3 border border-green-500/20">
+                <div className="text-xs font-semibold text-green-300 mb-2">✅ Optimizaciones Activas:</div>
+                <div className="grid grid-cols-2 gap-1 text-xs text-green-200">
+                  <div>• WebGL Context Management</div>
+                  <div>• Lazy Loading</div>
+                  <div>• Resource Cleanup</div>
+                  <div>• Error Boundaries</div>
                 </div>
               </div>
             </div>
@@ -203,7 +233,6 @@ export default function Home() {
           </div>
         </motion.section>
       </div>
-
     </div>
   );
 }

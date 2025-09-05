@@ -76,7 +76,7 @@ export default function CarPage({ params }: CarPageProps) {
             >
               <div className="bg-gradient-to-br from-gray-900 to-black rounded-xl p-4 lg:p-6">
                 <div className="h-64 sm:h-80 lg:h-[600px] mb-4 lg:mb-6 rounded-lg overflow-hidden">
-                  <CarViewer
+                  <SimpleCarViewer
                     modelPath={car.modelPath}
                     selectedColor={selectedColor}
                     className="w-full h-full"

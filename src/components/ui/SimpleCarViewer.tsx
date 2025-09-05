@@ -34,40 +34,24 @@ function ErrorFallback({ error }: { error?: string }) {
 
 // Car Model Component with cleanup and error handling
 function CarModel({ modelPath, color, metallic }: { modelPath: string; color: string; metallic: boolean }) {
+  // Always call all hooks first - never conditionally
   const [loadError, setLoadError] = useState<string | null>(null);
   const modelRef = useRef<THREE.Group>(null);
   
-  // Always call useGLTF hook - don't call conditionally
-  let gltf;
-  try {
-    gltf = useGLTF(modelPath) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
-  } catch (error) {
-    console.error('Error loading GLTF model:', error);
-    // Don't call setState in try/catch during render - use useEffect instead
-  }
+  // Always call useGLTF hook - never conditionally
+  const gltf = useGLTF(modelPath) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const scene = gltf?.scene;
   
-  // Handle error case in useEffect
+  // Handle error case in useEffect - always called
   useEffect(() => {
-    if (!gltf?.scene) {
+    if (!scene) {
       setLoadError('Modelo no disponible');
     } else {
       setLoadError(null);
     }
-  }, [gltf]);
+  }, [scene]);
   
-  if (loadError) {
-    return (
-      <Html center>
-        <div className="text-white text-center p-4 bg-red-900/50 rounded">
-          <div className="text-2xl mb-2">⚠️</div>
-          <div className="text-sm">{loadError}</div>
-        </div>
-      </Html>
-    );
-  }
-  
-  const { scene } = gltf || {};
-
+  // Always call color/material effect
   useEffect(() => {
     if (scene) {
       // Apply color to all mesh materials
@@ -91,7 +75,7 @@ function CarModel({ modelPath, color, metallic }: { modelPath: string; color: st
     }
   }, [scene, color, metallic]);
 
-  // Cleanup on unmount
+  // Cleanup on unmount - always called
   useEffect(() => {
     return () => {
       // Dispose of geometries and materials
@@ -111,6 +95,30 @@ function CarModel({ modelPath, color, metallic }: { modelPath: string; color: st
       }
     };
   }, [scene]);
+  
+  // Render error state if needed
+  if (loadError) {
+    return (
+      <Html center>
+        <div className="text-white text-center p-4 bg-red-900/50 rounded">
+          <div className="text-2xl mb-2">⚠️</div>
+          <div className="text-sm">{loadError}</div>
+        </div>
+      </Html>
+    );
+  }
+  
+  // Don't render if no scene available
+  if (!scene) {
+    return (
+      <Html center>
+        <div className="text-white text-center">
+          <div className="text-4xl mb-2">🏎️</div>
+          <div className="text-sm">Cargando modelo...</div>
+        </div>
+      </Html>
+    );
+  }
 
   return (
     <Center>
